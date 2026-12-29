@@ -9,12 +9,15 @@ from pathlib import Path
 
 import requests
 
-API = "https://eu.api.ovh.com/1.0"
+ENDPOINTS = {"eu": "https://eu.api.ovh.com/1.0", "ca": "https://ca.api.ovh.com/1.0"}
 DEFAULT_ENV = ".env"
+NAMES = ("OVH_ZONE", "OVH_ENDPOINT")
 KEYS = ("OVH_APPLICATION_KEY", "OVH_APPLICATION_SECRET", "OVH_CONSUMER_KEY")
 
 
 def load_env(path):
+    if not Path(path).is_file():
+        return {}
     values = {}
     for line in Path(path).read_text().splitlines():
         name, sep, value = line.strip().partition("=")
@@ -32,12 +35,16 @@ class Client:
     def __init__(self, env):
         missing = [k for k in KEYS if not env.get(k)]
         if missing:
-            sys.exit("Missing in .env: " + ", ".join(missing))
+            sys.exit("Missing in the environment or the env file: " + ", ".join(missing))
+        endpoint = env.get("OVH_ENDPOINT") or "eu"
+        if endpoint not in ENDPOINTS:
+            sys.exit("OVH_ENDPOINT must be one of: " + ", ".join(ENDPOINTS))
+        self.api = ENDPOINTS[endpoint]
         self.app, self.secret, self.consumer = (env[k] for k in KEYS)
-        self.offset = int(requests.get(API + "/auth/time", timeout=15).text) - int(time.time())
+        self.offset = int(requests.get(self.api + "/auth/time", timeout=15).text) - int(time.time())
 
     def call(self, method, path, data=None):
-        url = API + path
+        url = self.api + path
         body = json.dumps(data) if data is not None else ""
         stamp = int(time.time()) + self.offset
         headers = {
@@ -76,8 +83,10 @@ def main():
     remove.add_argument("--type", default="A")
     args = parser.parse_args()
 
-    env = load_env(args.env)
-    zone = args.zone or os.environ.get("OVH_ZONE") or env.get("OVH_ZONE")
+    if args.env != DEFAULT_ENV and not Path(args.env).is_file():
+        parser.error(f"no such file: {args.env}")
+    env = load_env(args.env) | {k: os.environ[k] for k in KEYS + NAMES if os.environ.get(k)}
+    zone = args.zone or env.get("OVH_ZONE")
     if not zone:
         parser.error("give --zone or set OVH_ZONE")
     client = Client(env)

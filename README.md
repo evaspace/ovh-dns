@@ -17,23 +17,24 @@ OVH_APPLICATION_SECRET=...
 OVH_CONSUMER_KEY=...
 ```
 
-3. `pip install -r requirements.txt`
+3. `pip install git+https://github.com/evaspace/ovh-dns`, or put `uvx --from git+https://github.com/evaspace/ovh-dns` before each command to install nothing.
 
-`--env FILE` or `OVH_ENV` reads another file. `--zone` or `OVH_ZONE` picks another domain.
+`--env FILE` or `OVH_ENV` reads another file. `--zone` or `OVH_ZONE` picks another domain. Environment variables of the same names
+win over the file, so the tool also runs in CI without a file.
 
 ## Use
 
 ```sh
-python ovh_dns.py add blog                        # A record, same IP as the bare domain
-python ovh_dns.py add www.example 1.2.3.4
-python ovh_dns.py add mail --type CNAME example.com.
-python ovh_dns.py list blog
-python ovh_dns.py delete blog
+ovh-dns add blog                        # A record, same IP as the bare domain
+ovh-dns add www.example 1.2.3.4
+ovh-dns add mail --type CNAME example.com.
+ovh-dns list blog
+ovh-dns delete blog
 ```
 
 `add` does nothing when the record is already there, and refuses to replace a record that points elsewhere.
 `delete` removes every record of that name and type. Each change refreshes the zone.
-It uses the European API (`eu.api.ovh.com`).
+It uses the European API. For an OVHcloud Canada account, set `OVH_ENDPOINT=ca` and create the token on `ca.api.ovh.com`.
 
 ## Tests
 

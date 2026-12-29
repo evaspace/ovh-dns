@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovh-dns"
+version = "0.2.0"
+description = "Add, list and delete the DNS records of an OVH domain from the command line"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Morgan Pierrefeu" }]
+requires-python = ">=3.9"
+dependencies = ["requests>=2.31"]
+
+[project.scripts]
+ovh-dns = "ovh_dns:main"
+
+[project.urls]
+Homepage = "https://github.com/evaspace/ovh-dns"
+
+[tool.setuptools]
+py-modules = ["ovh_dns"]
+
